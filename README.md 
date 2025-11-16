@@ -1,0 +1,57 @@
+# Chat Application
+
+Real-time chat application with React, Express, PostgreSQL, and Socket.IO.
+
+## Prerequisites
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop) installed
+
+## Installation & Setup
+
+1. **Clone the repository:**
+```bash
+   git clone <your-repo-url>
+   cd chat-project
+```
+
+2. **Start the application:**
+```bash
+   docker-compose up --build
+```
+
+3. **Access the application:**
+   
+   Open your browser and go to: **http://localhost:5173**
+
+   - Frontend: http://localhost:5173
+   - Backend API: http://localhost:3001
+
+4. **Stop the application:**
+```bash
+   docker-compose down
+```
+
+## That's it! 🚀
+
+The application will automatically:
+- Set up PostgreSQL database
+- Create required tables
+- Start the backend server
+- Start the frontend development server
+
+First time users will need to **Register** a new account.
+
+## Troubleshooting
+
+If something goes wrong, restart from scratch:
+```bash
+docker-compose down -v
+docker-compose up --build
+```
+
+## Tech Stack
+
+- React 19 + Vite + TypeScript
+- Express.js + Socket.IO
+- PostgreSQL 15
+- Docker

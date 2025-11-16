@@ -1,0 +1,58 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: db
+    environment:
+      POSTGRES_DB: chat-base
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./chat-backend
+    ports:
+      - "3001:3001"
+    environment:
+      - DB_USER=postgres
+      - DB_HOST=db
+      - DB_NAME=chat-base
+      - DB_PASS=1234
+      - DB_PORT=5432
+      - JWT_SECRET=1234
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./chat-backend/uploads:/app/uploads
+    networks:
+      - app-network
+
+  frontend:
+    build: ./chat-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:3001
+    depends_on:
+      - backend
+    stdin_open: true
+    networks:
+      - app-network
+
+volumes:
+  postgres-data:
+
+networks:
+  app-network:
+    driver: bridge
