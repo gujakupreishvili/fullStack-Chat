@@ -1,3 +1,4 @@
+require("dotenv").config();
 const express = require("express");
 const http = require("http");
 const cors = require("cors");
@@ -11,8 +12,12 @@ const app = express();
 
 app.use(express.json());
 
+const allowedOrigins = process.env.ALLOWED_ORIGINS 
+  ? process.env.ALLOWED_ORIGINS.split(",") 
+  : ["http://localhost:5173"];
+
 app.use(cors({
-  origin: ["http://localhost:5173", "https://chat-frontend-chi-vert.vercel.app"],
+  origin: allowedOrigins,
   credentials: true,
 }));
 
@@ -23,7 +28,7 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
   cors: {
-    origin: "http://localhost:5173",
+    origin: allowedOrigins,
     methods: ["GET", "POST"],
     credentials: true,
   },
@@ -70,7 +75,7 @@ io.on("connection", (socket) => {
         ...message,
         username: socket.user.username,
         image_url: message.image_path 
-        ? `http://localhost:3001/uploads/${message.image_path}`
+        ? `${process.env.BACKEND_URL}/uploads/${message.image_path}`
         : null
       };
   
@@ -98,6 +103,8 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(3001, () => {
-  console.log("Server running on http://localhost:3001");
+const PORT = process.env.PORT || 3001;
+
+server.listen(PORT, () => {
+  console.log(`Server running on ${process.env.BACKEND_URL || `http://localhost:${PORT}`}`);
 });

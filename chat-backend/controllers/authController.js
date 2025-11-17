@@ -14,7 +14,20 @@ const register = async (req, res) => {
   const { username, password, email } = req.body;
   try {
     const user = await createUser(username, password, email);
-    res.status(201).json({ message: "User created", user });
+    const token = jwt.sign(
+      { id: user.id, username: user.username, email: user.email },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    );
+    req.io.emit("user_registered", { 
+      user: { id: user.id, username: user.username, email: user.email } 
+    });
+
+    res.status(201).json({ 
+      message: "User created", 
+      user: { id: user.id, username: user.username, email: user.email },
+      token 
+    });
   } catch (err) {
     console.error("Register Error:", err);
     res.status(500).json({ error: "Internal server error" });
