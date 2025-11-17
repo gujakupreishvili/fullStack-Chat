@@ -21,7 +21,7 @@ export default function SignInForm() {
 
       setCookie("token", token, {
         path: "/",
-        maxAge: 86400,
+        maxAge: 3600,
       });
 
       console.log("congrats");
