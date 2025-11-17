@@ -20,17 +20,29 @@ export default function Sidebar() {
 
   const token = new Cookies().get("token");
 
+  const loadUsers = async () => {
+    try {
+      const res = await axiosInstance.get("api/auth/getAllUsers");
+      setUsers(res.data.users);
+    } catch (error) {
+      console.error(" error:", error);
+    }
+  };
+
   useEffect(() => {
     if (!token) return;
 
     try {
       const decoded = jwtDecode<DecodedToken>(token);
-      console.log(" Decoded token:", decoded);
       setCurrentUserId(decoded.id);
     } catch (error) {
-      console.error(" Invalid token:", error);
+      console.error("error", error);
     }
   }, [token]);
+
+  useEffect(() => {
+    loadUsers();
+  }, []);
 
   useEffect(() => {
     if (!token) return;
@@ -41,7 +53,7 @@ export default function Sidebar() {
     });
 
     socket.on("connect", () => {
-      console.log("Connected to socket:", socket.id);
+      loadUsers();
     });
 
     socket.on("online_users", (users: number[]) => {
@@ -54,11 +66,13 @@ export default function Sidebar() {
         message.user_id === activeChatUserId ||
         message.receiver_id === activeChatUserId
       ) {
-        console.log(" Received message for active chat:", message);
         setPrivateChat((prev) => [...prev, message]);
-      } else {
-        console.log(" Received message for other chat:", message);
-      }
+      } 
+    });
+
+    socket.on("user_registered", async (data) => {
+      console.log("data", data);
+      await loadUsers();
     });
 
     return () => {
@@ -67,35 +81,13 @@ export default function Sidebar() {
   }, [token, activeChatUserId]);
 
   useEffect(() => {
-    const getAllUsers = async () => {
-      try {
-        const res = await axiosInstance.get("api/auth/getAllUsers");
-        setUsers(res.data.users);
-        console.log(" Users loaded:", res.data.users);
-      } catch (error) {
-        console.error("Fetch users error:", error);
-      }
-    };
-    getAllUsers();
-  }, []);
-
-  useEffect(() => {
     if (!activeChatUserId || !currentUserId) return;
 
     const loadMessages = async () => {
       try {
-        console.log(
-          " Loading messages for chat:",
-          activeChatUserId,
-          "currentUser:",
-          currentUserId
-        );
-
         const res = await axiosInstance.get("/api/messages", {
           headers: { Authorization: `Bearer ${token}` },
         });
-
-        console.log(" All messages from backend:", res.data);
 
         const filtered = res.data.filter((m: Message) => {
           const sender = Number(m.user_id);
@@ -107,15 +99,11 @@ export default function Sidebar() {
           const isMatch =
             (sender === current && receiver === active) ||
             (receiver === current && sender === active);
-
-          console.log(" Checking message:", m, "=> match?", isMatch);
           return isMatch;
         });
-
-        console.log(" Filtered messages for active chat:", filtered);
         setPrivateChat(filtered);
       } catch (err: any) {
-        console.error(" Messages fetch error:", err.response?.data || err);
+        console.error("error:", err.response?.data || err);
       }
     };
 
@@ -141,42 +129,43 @@ export default function Sidebar() {
           "Content-Type": "multipart/form-data",
         },
       });
-
     } catch (error) {
-      console.error("Send message error:", error);
+      console.error("error:", error);
     }
   };
 
   return (
     <>
       <div className="flex flex-col p-[12px]">
-        {users.map((user) => (
-          <div
-            key={user.id}
-            onClick={() => openChat(user.id)}
-            className={`cursor-pointer p-1 hover:bg-gray-200 ${
-              onlineUsers.includes(user.id) ? "font-bold" : ""
-            }`}
-          >
-            <div className=" flex  items-center">
-              {onlineUsers.includes(user.id) ? (
-                <div className=" border-2 border-green-500 rounded-2xl w-[30px] h-[30px] mx-[5px] flex items-center justify-center">
-                  <FaUser className="text-[20px]" />
-                </div>
-              ) : (
-                <div className=" border-2 border-gray-500 rounded-2xl w-[30px] h-[30px] mx-[5px] flex items-center justify-center">
-                  <FaUser className="text-[20px]" />
-                </div>
-              )}
-              {user.username}{" "}
+        {users
+          .filter((user) => user.id !== currentUserId)
+          .map((user) => (
+            <div
+              key={user.id}
+              onClick={() => openChat(user.id)}
+              className={`cursor-pointer p-1 hover:bg-gray-200 ${
+                onlineUsers.includes(user.id) ? "font-bold" : ""
+              }`}
+            >
+              <div className="flex items-center">
+                {onlineUsers.includes(user.id) ? (
+                  <div className="border-2 border-green-500 rounded-2xl w-[30px] h-[30px] mx-[5px] flex items-center justify-center">
+                    <FaUser className="text-[20px]" />
+                  </div>
+                ) : (
+                  <div className="border-2 border-gray-500 rounded-2xl w-[30px] h-[30px] mx-[5px] flex items-center justify-center">
+                    <FaUser className="text-[20px]" />
+                  </div>
+                )}
+                {user.username}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
       </div>
 
       {activeChatUserId !== null && (
-        <div className=" top-0 left-0 right-0 bottom-0  w-full h-screen fixed bg-white/50 ">
-          <div className="flex flex-col absolute bg-white p-3 border rounded shadow right-[20%] bottom-1 gap-[18px] ">
+        <div className="top-0 left-0 right-0 bottom-0 w-full h-screen fixed bg-white/50">
+          <div className="flex flex-col absolute bg-white p-3 border rounded shadow right-[20%] bottom-1 gap-[18px]">
             <div className="flex justify-between items-center">
               <p className="font-bold mb-2">
                 Chat with:{" "}
@@ -188,7 +177,7 @@ export default function Sidebar() {
               />
             </div>
 
-            <div className=" bg-gray-100 rounded-l  h-[200px] w-[300px] mb-2 overflow-auto p-1">
+            <div className="bg-gray-100 rounded-l h-[200px] w-[300px] mb-2 overflow-auto p-1">
               {privateChat.map((msg) => {
                 const isCurrentUser = msg.user_id === currentUserId;
 

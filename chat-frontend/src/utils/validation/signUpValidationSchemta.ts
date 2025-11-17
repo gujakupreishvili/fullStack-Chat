@@ -1,7 +1,7 @@
 import * as Yup from "yup";
 
 export const SignUpValidationSchema = Yup.object({
-  username: Yup.string().required(),
+  username: Yup.string().min(3).required(),
   email: Yup.string()
     .required()
     .email(),
